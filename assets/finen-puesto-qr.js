@@ -18,7 +18,7 @@ function finenJobShare(job) {
   }
   return '<aside class="finen-share"><img src="/assets/logo-finen.png" alt="FINEN VISAS">' +
     '<div><strong>Comparte esta ficha</strong><p>Escanea el QR para abrir el mismo puesto.</p>' +
-    '<a href="/puestos/#' + slug + '">Enlace directo</a></div>' +
+    '<a href="/puestos/index.html#' + slug + '">Enlace directo</a></div>' +
     '<svg role="img" aria-label="Código QR del puesto" viewBox="0 0 ' + size + ' ' + size +
     '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/>' +
     '<path fill="#091420" d="' + pixels.join('') + '"/></svg></aside>';
