@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Catálogo de puestos | FINEN VISAS</title>
-<link rel="stylesheet" href="panel.css?v=vino1">
+<title>Vacantes US · EUR · CAN | FINEN VISAS</title>
+<link rel="stylesheet" href="panel.css?v=plazas2">
 <script defer src="../assets/finen-puesto-qr.js?v=panel3"></script>
-<script defer src="datos.js"></script>
-<script defer src="panel.js?v=vino1"></script>
+<script defer src="datos.js?v=plazas2"></script>
+<script defer src="panel.js?v=plazas2"></script>
 </head>
 <body>
 <header><div class="mast"><a href="/" aria-label="Inicio de FINEN VISAS"><img src="/assets/logo-finen.png" alt="FINEN VISAS"></a><a class="contact" href="https://wa.me/522711299509">WhatsApp de FINEN</a></div></header>
-<section class="hero"><div class="wrap"><h1>Catálogo de puestos</h1><p>Explora los puestos por destino y sector.</p><div class="stats" id="stats"></div></div></section>
+<section class="hero"><div class="wrap"><h1>Vacantes <span>US · EUR · CAN</span></h1><p>Explora los puestos por destino y sector.</p><div class="stats" id="stats"></div></div></section>
 <main class="wrap">
 <section class="filters" aria-label="Filtrar puestos">
 <fieldset><legend>Destino</legend><div class="chips" id="destinations"></div></fieldset>
@@ -20,7 +20,7 @@
 <label class="experience"><input type="checkbox" id="experience"> Solo ofertas sin experiencia</label>
 </section>
 <section id="profile" class="profile" aria-label="Ficha del puesto" hidden></section>
-<section class="directory" aria-label="Puestos del catálogo"><p id="count" aria-live="polite"></p><div id="positions"></div></section>
+<section class="directory" id="results" tabindex="-1" aria-label="Resultados de vacantes"><p id="count" aria-live="polite"></p><div id="positions"></div></section>
 </main>
 </body>
 </html>
