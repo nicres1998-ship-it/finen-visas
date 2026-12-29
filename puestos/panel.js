@@ -59,16 +59,16 @@ function section(title, items) {
 
 const scheduleReferences = {
   'Estados Unidos': [
-    'Más de 40 h: horas extra para personal cubierto y no exento',
-    'La norma federal no fija un turno diario general'
+    'Extras después de 40 h/semana, según cobertura federal',
+    'Sin turno diario fijo en la norma federal'
   ],
   'Canadá': [
-    'Ontario: límite general de 48 h · Alberta: extras después de 44 h · Manitoba: jornada estándar de 40 h',
-    'Ontario: 8 h o jornada habitual mayor · Alberta: extras después de 8 h · Manitoba: 8 h estándar'
+    'Ontario: límite general 48 h',
+    'Ontario: 8 h o jornada habitual mayor'
   ],
   'Europa': [
-    'España: máximo ordinario de 40 h de promedio anual · Portugal: máximo ordinario de 40 h',
-    'España: máximo ordinario general de 9 h · Portugal: máximo ordinario general de 8 h'
+    'España y Portugal: 40 h ordinarias',
+    'España: 9 h · Portugal: 8 h ordinarias'
   ]
 };
 
@@ -77,12 +77,15 @@ function detailBlock(job, offer) {
   const facts = make('dl', '', 'job-detail-grid');
   const region = offer ? offerDestination(offer) : destination;
   const reference = scheduleReferences[region];
+  const publishedSeats = job.offers.filter(item => !region || offerDestination(item) === region)
+    .reduce((total, item) => total + seats(item), 0);
   const values = [
     ['Inicio', 'Inicio orientativo', 'Enero a junio de 2027'],
     ['Fin', 'Fin orientativo', '20 de diciembre de 2027'],
     ['Horas semanales', 'Horas semanales · referencia', reference?.[0] || 'US: horas extra después de 40 h · España y Portugal: 40 h ordinarias (reglas generales)'],
     ['Jornada indicada', 'Jornada · referencia', reference?.[1] || 'Manitoba y Portugal: 8 h ordinarias · España: 9 h ordinarias (reglas generales)'],
-    ['Personas solicitadas', 'Personas solicitadas', 'Sin cifra publicada']
+    ['Personas solicitadas', offer ? 'Personas solicitadas' : 'Plazas registradas para este puesto',
+      offer ? 'Sin cifra publicada' : String(publishedSeats)]
   ];
   let hasReference = false;
   for (const [label, fallbackLabel, fallback] of values) {
@@ -94,8 +97,9 @@ function detailBlock(job, offer) {
     hasReference ||= !listed;
   }
   info.append(facts);
+  if (!offer && !publishedSeats) info.append(make('p', 'Todavía no hay ofertas registradas para este puesto en la selección actual.', 'detail-note'));
   if (hasReference) {
-    info.append(make('p', 'Las reglas de jornada son referencias generales. El turno, las fechas y las plazas de contratación se publican por oferta.', 'detail-note'));
+    info.append(make('p', 'Las reglas de jornada son referencias generales. En Canadá, el resumen se refiere a Ontario. Las referencias de cada provincia y los datos de contratación se muestran por separado.', 'detail-note'));
   }
   const duties = offer?.duties && !offer.duties.startsWith('Consulta la ficha original') ? [offer.duties] : job.activities;
   const requirements = offer && requirementType(offer) ? [offer.requirements] : job.requirements;

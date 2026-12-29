@@ -7,3 +7,5 @@
 .offer-body .job-detail-grid{grid-template-columns:repeat(auto-fit,minmax(133px,1fr));gap:9px}.job-detail-grid dd{margin-top:3px}.offer-body .detail-note{margin-top:10px;color:#efc4d5;font-size:.9rem}.offer-body ul{margin:0;padding-left:21px}
 
 .training-note{display:block;margin:8px 0 0;color:#f5c6d8;font-weight:650;font-size:.88rem}
+
+.job-detail-grid>div{align-self:start;min-height:88px}.job-detail-grid dd{font-size:.98rem;line-height:1.35}
