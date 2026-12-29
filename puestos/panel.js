@@ -7,7 +7,6 @@ const positions = document.querySelector('#positions');
 const profile = document.querySelector('#profile');
 const count = document.querySelector('#count');
 const sectors = [...new Set(FINEN_CATALOG.map(job => job.sector))];
-const destinations = [...new Set(FINEN_CATALOG.flatMap(job => job.countries))];
 const currentJob = () => FINEN_CATALOG.find(job => job.slug === location.hash.slice(1));
 let destination = location.hash ? '' : 'Estados Unidos';
 let sector = '';
@@ -40,22 +39,30 @@ function offerCard(offer) {
   const info = make('div', '', 'offer-body');
   const facts = make('dl');
   for (const [label, value] of Object.entries(offer.facts)) {
+    if (!value || value === 'Por confirmar') continue;
     const row = make('div');
     row.append(make('dt', label), make('dd', value));
     facts.append(row);
   }
   info.append(facts);
-  if (offer.duties) info.append(make('h4', 'Funciones'), make('p', offer.duties));
-  if (offer.requirements) info.append(make('h4', 'Requisitos'), make('p', offer.requirements));
+  if (offer.duties && !offer.duties.startsWith('Consulta la ficha original')) info.append(make('h4', 'Funciones'), make('p', offer.duties));
+  if (requirementType(offer)) info.append(make('h4', 'Requisitos'), make('p', offer.requirements));
   card.append(info);
   return card;
 }
 
 
+function requirementType(offer) {
+  const wording = offer.requirements || '';
+  if (wording.includes('no se exige')) return 'sin';
+  if (/\d+ mes(?:es)?/.test(wording)) return 'con';
+  return '';
+}
+
 function offersFor(job) {
   return job.offers.filter(offer =>
     (!destination || offerDestination(offer) === destination) &&
-    (!experience.checked || offer.requirements === 'La orden indica que no se exige experiencia previa.'));
+    (!experience.value || requirementType(offer) === experience.value));
 }
 
 function renderChips(container, names, active, onSelect, counts) {
@@ -85,25 +92,19 @@ function matchingOffers(job, query) {
 
 function countCards(jobs, query) {
   return jobs.reduce((total, job) => {
-    const count = matchingOffers(job, query).length;
-    return total + (count || (destination !== 'Estados Unidos' && !experience.checked ? 1 : 0));
+    return total + matchingOffers(job, query).length;
   }, 0);
 }
 
 function listPositions() {
   const query = finenJobSlug(search.value);
-  const matching = FINEN_CATALOG.filter(job =>
-    (!destination || job.countries.includes(destination) || offersFor(job).length > 0) &&
-    (destination !== 'Estados Unidos' || offersFor(job).length > 0) &&
-    (!experience.checked || offersFor(job).length > 0) &&
-    (!query || finenJobSlug([job.title, job.desc, job.sector, ...offersFor(job).flatMap(offer => [offer.company, offer.city, offer.title])].join(' ')).includes(query)));
+  const matching = FINEN_CATALOG.filter(job => matchingOffers(job, query).length);
   const visible = matching.filter(job => !sector || sector === job.sector);
   renderChips(destinationBar, ['Estados Unidos','Europa','Canadá'], destination, value => { destination = value; });
   renderChips(sectorBar, sectors, sector, value => { sector = value; },
     name => countCards(matching.filter(job => !name || job.sector === name), query));
   const offerCount = visible.reduce((sum, job) => sum + matchingOffers(job, query).length, 0);
-  count.textContent = offerCount + ' ofertas de empleadores' + (destination === 'Estados Unidos' ? '' : ' · ' + visible.length + ' perfiles') +
-    (destination === 'Europa' && offerCount === 0 ? ' · Sin ofertas confirmadas para Europa en el catálogo.' : '');
+  count.textContent = offerCount + ' ofertas de empleadores';
   positions.replaceChildren();
 
   for (const name of sectors) {
@@ -115,18 +116,12 @@ function listPositions() {
     for (const job of group) {
       const offers = matchingOffers(job, query);
       for (const offer of offers) cards.append(publicOffer(job, offer));
-      if (!offers.length && destination !== 'Estados Unidos' && !experience.checked) {
-        const link = make('a', '', 'position');
-        link.href = '#' + job.slug;
-        link.append(make('strong', job.title), make('p', job.desc), make('span', 'Perfil · Sin plazas confirmadas'));
-        cards.append(link);
-      }
     }
     if (!cards.childElementCount) continue;
     block.querySelector('h2').textContent = name + ' · ' + cards.childElementCount;
     positions.append(block);
   }
-  if (!positions.childElementCount) positions.append(make('p', 'No se encontraron resultados con estos filtros.'));
+  if (!positions.childElementCount) positions.append(make('p', 'No hay ofertas publicadas para esta selección.'));
 }
 
 function publicOffer(job, offer) {
@@ -137,14 +132,15 @@ function publicOffer(job, offer) {
   const facts = make('dl', '', 'offer-grid');
   const start = offer.facts.Inicio;
   const finish = offer.facts.Fin;
-  const exp = offer.requirements?.match(/(\d+) meses/)?.[0] ||
-    (offer.requirements?.includes('no se exige') ? 'Sin experiencia' : 'Por confirmar');
+  const exp = requirementType(offer) === 'sin' ? 'Sin experiencia' :
+    (offer.requirements?.match(/\d+ mes(?:es)?/)?.[0] || '');
   for (const [label,value] of [
-    ['Temporada', [start, finish !== 'Por confirmar' ? finish : ''].filter(Boolean).join(' – ') || 'Por confirmar'],
-    ['Horario', Number(offer.facts['Horas semanales']) ? offer.facts['Horas semanales'] + ' h/semana' : 'Por confirmar'],
-    ['Plazas', seats(offer) ? String(seats(offer)) : 'Por confirmar'],
+    ['Temporada', [start, finish !== 'Por confirmar' ? finish : ''].filter(Boolean).join(' – ') || ''],
+    ['Horario', Number(offer.facts['Horas semanales']) ? offer.facts['Horas semanales'] + ' h/semana' : ''],
+    ['Plazas', seats(offer) ? String(seats(offer)) : ''],
     ['Experiencia', exp]
   ]) {
+    if (!value) continue;
     const item = make('div');
     item.append(make('dt',label),make('dd',value));
     facts.append(item);
@@ -169,7 +165,7 @@ function showProfile(scroll = false) {
   offers.append(make('h3', 'Ofertas asociadas'));
   const requested = new URLSearchParams(location.search).get('oferta');
   const available = requested ? offersFor(job).filter(offer => offer.slug === requested) : offersFor(job);
-  if (!available.length) offers.append(make('p', 'Sin ofertas de empleadores para el filtro seleccionado.'));
+  if (!available.length) offers.hidden = true;
   for (const offer of available) offers.append(offerCard(offer));
   if (available.length) offers.querySelector('details').open = true;
   const sharing = make('section', '', 'content');
@@ -190,15 +186,15 @@ function update(scroll = false) {
 const allOffers = FINEN_CATALOG.flatMap(job => job.offers);
 const stats = document.querySelector('#stats');
 for (const [number,label] of [
-  [allOffers.reduce((sum,offer) => sum + seats(offer),0),'plazas con cifra registrada'],
+  [allOffers.length,'vacantes publicadas'],
+  [allOffers.reduce((sum,offer) => sum + seats(offer),0),'plazas registradas en total'],
+  [sectors.length,'áreas de trabajo'],
   ...['Estados Unidos','Europa','Canadá'].map(name => [allOffers.filter(offer => offerDestination(offer) === name).reduce((sum,offer) => sum + seats(offer),0),abbreviations[name] + ' · plazas registradas'])
 ]) {
   const item = make('div');
   item.append(make('strong', String(number)), make('span', label));
   stats.append(item);
 }
-const pending = allOffers.filter(offer => !seats(offer)).length;
-if (pending) stats.after(make('p', pending + ' ofertas con número de plazas por confirmar.', 'pending-seats'));
 search.addEventListener('input', listPositions);
 experience.addEventListener('change', () => update());
 window.addEventListener('hashchange', () => update(Boolean(currentJob())));
