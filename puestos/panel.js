@@ -8,9 +8,13 @@ const profile = document.querySelector('#profile');
 const count = document.querySelector('#count');
 const sectors = [...new Set(FINEN_CATALOG.map(job => job.sector))];
 const currentJob = () => FINEN_CATALOG.find(job => job.slug === location.hash.slice(1));
-let destination = location.hash ? '' : 'Estados Unidos';
+let destination = '';
 let sector = '';
 const abbreviations = {'Estados Unidos':'US', 'Europa':'EUR', 'Canadá':'CAN'};
+const orientationLocations = {
+  'Canadá': ['Toronto, Ontario','Calgary, Alberta','Winnipeg, Manitoba'],
+  'Europa': ['Madrid, España','Valencia, España','Lisboa, Portugal']
+};
 const offerDestination = offer => offer.destination || 'Estados Unidos';
 const seats = offer => Number(offer.facts['Personas solicitadas']) || 0;
 
@@ -90,38 +94,49 @@ function matchingOffers(job, query) {
   ].some(value => value.includes(query)));
 }
 
-function countCards(jobs, query) {
-  return jobs.reduce((total, job) => {
-    return total + matchingOffers(job, query).length;
-  }, 0);
+function profileCard(job) {
+  const card = make('article', '', 'position');
+  const label = destination ? abbreviations[destination] : 'US · EUR · CAN';
+  card.append(make('span', label + ' · Perfil profesional', 'category'),
+    make('h3', job.title), make('p', job.desc));
+  if (orientationLocations[destination]) {
+    card.append(make('p', 'Ciudades de referencia: ' + orientationLocations[destination].join(' · ')));
+  }
+  const link = make('a', 'Ver perfil y consultar con FINEN', 'offer-link');
+  link.href = '#' + job.slug;
+  card.append(link);
+  return card;
 }
 
 function listPositions() {
   const query = finenJobSlug(search.value);
-  const matching = FINEN_CATALOG.filter(job => matchingOffers(job, query).length);
+  const matching = FINEN_CATALOG.filter(job => matchingOffers(job, query).length ||
+    (!experience.value && (!query || finenJobSlug([job.title, job.desc, job.sector].join(' ')).includes(query))));
   const visible = matching.filter(job => !sector || sector === job.sector);
   renderChips(destinationBar, ['Estados Unidos','Europa','Canadá'], destination, value => { destination = value; });
   renderChips(sectorBar, sectors, sector, value => { sector = value; },
-    name => countCards(matching.filter(job => !name || job.sector === name), query));
-  const offerCount = visible.reduce((sum, job) => sum + matchingOffers(job, query).length, 0);
-  count.textContent = offerCount + ' ofertas de empleadores';
+    name => matching.filter(job => !name || job.sector === name).length);
+  const offers = visible.reduce((sum, job) => sum + matchingOffers(job, query).length, 0);
+  count.textContent = visible.length + ' puestos · ' + offers + ' ofertas de empleadores';
   positions.replaceChildren();
-
+  const locations = orientationLocations[destination];
+  if (locations) positions.append(make('p', 'Ciudades de referencia para orientación. El destino final depende de la oferta del empleador.'));
   for (const name of sectors) {
     const group = visible.filter(job => job.sector === name);
     if (!group.length) continue;
     const block = make('section', '', 'sector-group');
     const cards = make('div', '', 'cards');
-    block.append(make('h2', name + ' · ' + group.length), cards);
+    block.append(make('h2', name + ' · ' + group.length + ' puestos'), cards);
+    const profiles = [];
     for (const job of group) {
       const offers = matchingOffers(job, query);
       for (const offer of offers) cards.append(publicOffer(job, offer));
+      if (!offers.length) profiles.push(profileCard(job));
     }
-    if (!cards.childElementCount) continue;
-    block.querySelector('h2').textContent = name + ' · ' + cards.childElementCount;
+    cards.append(...profiles);
     positions.append(block);
   }
-  if (!positions.childElementCount) positions.append(make('p', 'No hay ofertas publicadas para esta selección.'));
+  if (!visible.length) positions.append(make('p', 'No hay resultados para esta selección.'));
 }
 
 function publicOffer(job, offer) {
@@ -160,7 +175,7 @@ function showProfile(scroll = false) {
   const close = make('a', 'Cerrar ficha', 'close-profile');
   close.href = location.pathname;
   heading.append(close, make('p', job.sector, 'category'), make('h2', job.title), make('p', job.desc),
-    make('p', job.countries.join(' · '), 'countries'));
+    make('p', destination ? (orientationLocations[destination] || [destination]).join(' · ') : 'Estados Unidos · Europa · Canadá', 'countries'));
   const offers = make('section', '', 'content');
   offers.append(make('h3', 'Ofertas asociadas'));
   const requested = new URLSearchParams(location.search).get('oferta');
@@ -171,7 +186,7 @@ function showProfile(scroll = false) {
   const sharing = make('section', '', 'content');
   sharing.innerHTML = finenJobShare(job);
   const action = make('a', 'Consultar por WhatsApp con FINEN', 'contact profile-contact');
-  action.href = 'https://wa.me/522711299509?text=' + encodeURIComponent('Hola, FINEN. Me interesa el puesto de ' + job.title + (requested && available.length ? ' con ' + available[0].company : '') + '.');
+  action.href = 'https://wa.me/522711299509?text=' + encodeURIComponent('Hola, FINEN. Me interesa el puesto de ' + job.title + (requested && available.length ? ' con ' + available[0].company : '') + (destination ? ' en ' + destination : '') + '.');
   sharing.append(action);
   profile.append(heading, offers, section('Actividades del puesto', job.activities),
     section('Requisitos del puesto', job.requirements), section('Prestaciones y condiciones', job.benefits), sharing);
@@ -186,10 +201,13 @@ function update(scroll = false) {
 const allOffers = FINEN_CATALOG.flatMap(job => job.offers);
 const stats = document.querySelector('#stats');
 for (const [number,label] of [
-  [allOffers.length,'vacantes publicadas'],
+  [FINEN_CATALOG.length,'puestos en el catálogo'],
   [allOffers.reduce((sum,offer) => sum + seats(offer),0),'plazas registradas en total'],
   [sectors.length,'áreas de trabajo'],
-  ...['Estados Unidos','Europa','Canadá'].map(name => [allOffers.filter(offer => offerDestination(offer) === name).reduce((sum,offer) => sum + seats(offer),0),abbreviations[name] + ' · plazas registradas'])
+  ...['Estados Unidos','Europa','Canadá'].map(name => {
+    const total = allOffers.filter(offer => offerDestination(offer) === name).reduce((sum,offer) => sum + seats(offer),0);
+    return total ? [total, abbreviations[name] + ' · plazas registradas'] : [FINEN_CATALOG.length, abbreviations[name] + ' · perfiles para consulta'];
+  })
 ]) {
   const item = make('div');
   item.append(make('strong', String(number)), make('span', label));
