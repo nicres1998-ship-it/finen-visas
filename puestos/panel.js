@@ -108,6 +108,9 @@ function detailBlock(job, offer) {
       info.append(list);
     }
   }
+  if (offer && requirementType(offer) === 'con') {
+    info.append(make('p', trainingMessage + ' La capacitación no sustituye los requisitos del empleador.', 'training-note'));
+  }
   return info;
 }
 
@@ -118,6 +121,8 @@ function offerCard(job, offer) {
   card.append(summary, detailBlock(job, offer));
   return card;
 }
+
+const trainingMessage = 'Si no tienes experiencia, nosotros te capacitamos.';
 
 function requirementType(offer) {
   const wording = offer.requirements || '';
@@ -223,6 +228,7 @@ function publicOffer(job, offer) {
     if (!value) continue;
     const item = make('div');
     item.append(make('dt',label),make('dd',value));
+    if (label === 'Experiencia' && requirementType(offer) === 'con') item.append(make('small',trainingMessage,'training-note'));
     facts.append(item);
   }
   card.append(facts);
