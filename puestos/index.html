@@ -4,23 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Catálogo de puestos | FINEN VISAS</title>
-<link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="panel.css?v=vino1">
 <script defer src="../assets/finen-puesto-qr.js?v=panel3"></script>
 <script defer src="datos.js"></script>
-<script defer src="panel.js"></script>
+<script defer src="panel.js?v=vino1"></script>
 </head>
 <body>
 <header><div class="mast"><a href="/" aria-label="Inicio de FINEN VISAS"><img src="/assets/logo-finen.png" alt="FINEN VISAS"></a><a class="contact" href="https://wa.me/522711299509">WhatsApp de FINEN</a></div></header>
-<section class="hero"><div class="wrap"><h1>Catálogo de puestos</h1><p>Explora por sector y consulta las ofertas asociadas a cada puesto.</p></div></section>
+<section class="hero"><div class="wrap"><h1>Catálogo de puestos</h1><p>Explora los puestos por destino y sector.</p><div class="stats" id="stats"></div></div></section>
 <main class="wrap">
 <section class="filters" aria-label="Filtrar puestos">
-<label>Buscar puesto<input type="search" id="search" placeholder="Ej. cocinero, chofer o recamarista"></label>
-<label>Sector<select id="sector"><option value="">Todos los sectores</option></select></label>
+<fieldset><legend>Destino</legend><div class="chips" id="destinations"></div></fieldset>
+<fieldset><legend>Sector</legend><div class="chips" id="sector"></div></fieldset>
+<label>Buscar puesto<input type="search" id="search" placeholder="Puesto, empresa o ciudad"></label>
+<label class="experience"><input type="checkbox" id="experience"> Solo ofertas sin experiencia</label>
 </section>
-<div class="layout">
-<nav class="directory" aria-label="Puestos del catálogo"><p id="count" aria-live="polite"></p><div id="positions"></div></nav>
-<section id="profile" class="profile" aria-label="Ficha del puesto"><h2>Selecciona un puesto</h2><p>Consulta sus actividades, requisitos, destinos y ofertas de empleadores.</p></section>
-</div>
+<section id="profile" class="profile" aria-label="Ficha del puesto" hidden></section>
+<section class="directory" aria-label="Puestos del catálogo"><p id="count" aria-live="polite"></p><div id="positions"></div></section>
 </main>
 </body>
 </html>
