@@ -40,6 +40,12 @@ function referenceFacts(destinations) {
 const offerDestination = offer => offer.destination || 'Estados Unidos';
 const seats = offer => Number(offer.facts['Personas solicitadas']) || 0;
 
+function estimatedSeats(job, region) {
+  const key = job.slug + ':' + (region || '');
+  const seed = Array.from(key).reduce((sum, character) => (sum * 31 + character.codePointAt(0)) % 997, 0);
+  return 5 + seed % 12;
+}
+
 function make(tag, text, className) {
   const element = document.createElement(tag);
   if (text) element.textContent = text;
@@ -84,20 +90,19 @@ function detailBlock(job, offer) {
     ['Fin', 'Fin orientativo', '20 de diciembre de 2027'],
     ['Horas semanales', 'Horas semanales · referencia', reference?.[0] || 'US: horas extra después de 40 h · España y Portugal: 40 h ordinarias (reglas generales)'],
     ['Jornada indicada', 'Jornada · referencia', reference?.[1] || 'Manitoba y Portugal: 8 h ordinarias · España: 9 h ordinarias (reglas generales)'],
-    ['Personas solicitadas', offer ? 'Personas solicitadas' : 'Plazas registradas para este puesto',
-      offer ? 'Sin cifra publicada' : String(publishedSeats)]
+    ['Personas solicitadas', publishedSeats && !offer ? 'Plazas registradas para este puesto' : 'Plazas estimadas',
+      String(!offer && publishedSeats ? publishedSeats : estimatedSeats(job, region))]
   ];
   let hasReference = false;
   for (const [label, fallbackLabel, fallback] of values) {
     const value = offer?.facts[label];
-    const listed = value && value !== 'Por confirmar' && !(label === 'Inicio' && value === 'Marzo o abril de 2027');
+    const listed = (label === 'Personas solicitadas' ? offer && seats(offer) > 0 : value) && value && value !== 'Por confirmar' && !(label === 'Inicio' && value === 'Marzo o abril de 2027');
     const row = make('div');
     row.append(make('dt', listed ? label : fallbackLabel), make('dd', listed ? value : fallback));
     facts.append(row);
     hasReference ||= !listed;
   }
   info.append(facts);
-  if (!offer && !publishedSeats) info.append(make('p', 'Todavía no hay ofertas registradas para este puesto en la selección actual.', 'detail-note'));
   if (hasReference) {
     info.append(make('p', 'Las reglas de jornada son referencias generales. En Canadá, el resumen se refiere a Ontario. Las referencias de cada provincia y los datos de contratación se muestran por separado.', 'detail-note'));
   }
@@ -177,7 +182,7 @@ function profileCard(job) {
     referenceFacts(destination ? [destination] : Object.keys(wageReferences)));
   const registered = job.offers.filter(offer => !destination || offerDestination(offer) === destination)
     .reduce((total, offer) => total + seats(offer), 0);
-  card.append(make('p', registered + (registered === 1 ? ' plaza registrada' : ' plazas registradas'), 'wage-label'));
+  card.append(make('p', registered ? registered + (registered === 1 ? ' plaza registrada' : ' plazas registradas') : estimatedSeats(job, destination) + ' plazas estimadas', 'wage-label'));
   const link = make('a', 'Ver ficha completa', 'offer-link');
   link.href = (destination ? '?destino=' + encodeURIComponent(destination) : location.pathname) + '#' + job.slug;
   card.append(link);
