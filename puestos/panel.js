@@ -14,24 +14,24 @@ let sector = '';
 const abbreviations = {'Estados Unidos':'US', 'Europa':'EUR', 'Canadá':'CAN'};
 // General legal minima used as geographic references, separate from employer offers.
 const wageReferences = {
-  'Estados Unidos': [['Columbus, Ohio','11.40 USD / hora','Desde el 1 ene 2027 · tarifa general sin propinas']],
+  'Estados Unidos': [['Columbus, Ohio','11.40 USD / hora','Desde el 1 ene 2027 · tarifa general sin propinas','Horas extra desde más de 40 h/semana para personal cubierto y no exento (regla federal)']],
   'Canadá': [
-    ['Toronto, Ontario','17.95 CAD / hora','Desde el 1 oct 2026'],
-    ['Calgary, Alberta','15.00 CAD / hora','Tarifa general'],
-    ['Winnipeg, Manitoba','16.40 CAD / hora','Desde el 1 oct 2026']
+    ['Toronto, Ontario','17.95 CAD / hora','Desde el 1 oct 2026','Límite general: 48 h/semana y 8 h/día o jornada habitual superior; admite acuerdos y excepciones'],
+    ['Calgary, Alberta','15.00 CAD / hora','Tarifa general','Regla general de horas extra: más de 8 h/día o 44 h/semana'],
+    ['Winnipeg, Manitoba','16.40 CAD / hora','Desde el 1 oct 2026','Jornada ordinaria general: 8 h/día y 40 h/semana']
   ],
   'Europa': [
-    ['Madrid y Valencia, España','1,221 EUR / mes','SMI de 2026'],
-    ['Lisboa, Portugal','920 EUR / mes','Salario mínimo general de 2026']
+    ['Madrid y Valencia, España','1,221 EUR / mes','SMI de 2026','Jornada ordinaria máxima: 40 h/semana de promedio anual; 9 h/día como regla general'],
+    ['Lisboa, Portugal','920 EUR / mes','Salario mínimo general de 2026','Jornada ordinaria máxima general: 8 h/día y 40 h/semana']
   ]
 };
 
 function referenceFacts(destinations) {
   const facts = make('dl', '', 'offer-grid');
   for (const country of destinations) {
-    for (const [place, pay, period] of wageReferences[country]) {
+    for (const [place, pay, period, workRule] of wageReferences[country]) {
       const item = make('div');
-      item.append(make('dt', place), make('dd', pay, 'price'), make('small', period));
+      item.append(make('dt', place), make('dd', pay, 'price'), make('small', period), make('small', workRule));
       facts.append(item);
     }
   }
@@ -63,12 +63,15 @@ function detailBlock(job, offer) {
   for (const label of ['Inicio', 'Fin', 'Horas semanales', 'Jornada indicada', 'Personas solicitadas']) {
     const value = offer?.facts[label];
     const row = make('div');
-    row.append(make('dt', label), make('dd', value && value !== 'Por confirmar' ? value : 'Por confirmar por el empleador'));
+    const listed = value && value !== 'Por confirmar' && !(label === 'Inicio' && value === 'Marzo o abril de 2027');
+    const calendar = label === 'Inicio' ? 'Enero a junio de 2027' : label === 'Fin' ? '20 de diciembre de 2027' : '';
+    row.append(make('dt', !listed && calendar ? label + ' del programa · orientativo' : label),
+      make('dd', listed ? value : calendar || 'Según la oferta'));
     facts.append(row);
   }
   info.append(facts);
-  if ([...facts.querySelectorAll('dd')].some(item => item.textContent === 'Por confirmar por el empleador')) {
-    info.append(make('p', 'Consulta con FINEN las condiciones de ingreso, jornada y disponibilidad de la oferta.', 'detail-note'));
+  if (!offer || ['Inicio','Fin','Horas semanales','Jornada indicada','Personas solicitadas'].some(label => !offer.facts[label] || offer.facts[label] === 'Por confirmar' || offer.facts[label] === 'Marzo o abril de 2027')) {
+    info.append(make('p', 'El calendario del programa es orientativo. Las fechas de contrato, el turno y las plazas dependen de cada oferta.', 'detail-note'));
   }
   const duties = offer?.duties && !offer.duties.startsWith('Consulta la ficha original') ? [offer.duties] : job.activities;
   const requirements = offer && requirementType(offer) ? [offer.requirements] : job.requirements;
