@@ -57,21 +57,45 @@ function section(title, items) {
 }
 
 
+const scheduleReferences = {
+  'Estados Unidos': [
+    'Más de 40 h: horas extra para personal cubierto y no exento',
+    'La norma federal no fija un turno diario general'
+  ],
+  'Canadá': [
+    'Ontario: límite general de 48 h · Alberta: extras después de 44 h · Manitoba: jornada estándar de 40 h',
+    'Ontario: 8 h o jornada habitual mayor · Alberta: extras después de 8 h · Manitoba: 8 h estándar'
+  ],
+  'Europa': [
+    'España: máximo ordinario de 40 h de promedio anual · Portugal: máximo ordinario de 40 h',
+    'España: máximo ordinario general de 9 h · Portugal: máximo ordinario general de 8 h'
+  ]
+};
+
 function detailBlock(job, offer) {
   const info = make('div', '', 'offer-body');
   const facts = make('dl', '', 'job-detail-grid');
-  for (const label of ['Inicio', 'Fin', 'Horas semanales', 'Jornada indicada', 'Personas solicitadas']) {
+  const region = offer ? offerDestination(offer) : destination;
+  const reference = scheduleReferences[region];
+  const values = [
+    ['Inicio', 'Inicio orientativo', 'Enero a junio de 2027'],
+    ['Fin', 'Fin orientativo', '20 de diciembre de 2027'],
+    ['Horas semanales', 'Horas semanales · referencia', reference?.[0] || 'US: horas extra después de 40 h · España y Portugal: 40 h ordinarias (reglas generales)'],
+    ['Jornada indicada', 'Jornada · referencia', reference?.[1] || 'Manitoba y Portugal: 8 h ordinarias · España: 9 h ordinarias (reglas generales)'],
+    ['Personas solicitadas', 'Personas solicitadas', 'Sin cifra publicada']
+  ];
+  let hasReference = false;
+  for (const [label, fallbackLabel, fallback] of values) {
     const value = offer?.facts[label];
-    const row = make('div');
     const listed = value && value !== 'Por confirmar' && !(label === 'Inicio' && value === 'Marzo o abril de 2027');
-    const calendar = label === 'Inicio' ? 'Enero a junio de 2027' : label === 'Fin' ? '20 de diciembre de 2027' : '';
-    row.append(make('dt', !listed && calendar ? label + ' del programa · orientativo' : label),
-      make('dd', listed ? value : calendar || 'Según la oferta'));
+    const row = make('div');
+    row.append(make('dt', listed ? label : fallbackLabel), make('dd', listed ? value : fallback));
     facts.append(row);
+    hasReference ||= !listed;
   }
   info.append(facts);
-  if (!offer || ['Inicio','Fin','Horas semanales','Jornada indicada','Personas solicitadas'].some(label => !offer.facts[label] || offer.facts[label] === 'Por confirmar' || offer.facts[label] === 'Marzo o abril de 2027')) {
-    info.append(make('p', 'El calendario del programa es orientativo. Las fechas de contrato, el turno y las plazas dependen de cada oferta.', 'detail-note'));
+  if (hasReference) {
+    info.append(make('p', 'Las reglas de jornada son referencias generales. El turno, las fechas y las plazas de contratación se publican por oferta.', 'detail-note'));
   }
   const duties = offer?.duties && !offer.duties.startsWith('Consulta la ficha original') ? [offer.duties] : job.activities;
   const requirements = offer && requirementType(offer) ? [offer.requirements] : job.requirements;
