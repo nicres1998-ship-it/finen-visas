@@ -175,10 +175,18 @@ function profileCard(job) {
   card.append(head, make('h3', job.title), make('p', job.desc),
     make('p', 'Salario mínimo general de referencia', 'wage-label'),
     referenceFacts(destination ? [destination] : Object.keys(wageReferences)));
+  const registered = job.offers.filter(offer => !destination || offerDestination(offer) === destination)
+    .reduce((total, offer) => total + seats(offer), 0);
+  card.append(make('p', registered + (registered === 1 ? ' plaza registrada' : ' plazas registradas'), 'wage-label'));
   const link = make('a', 'Ver ficha completa', 'offer-link');
   link.href = (destination ? '?destino=' + encodeURIComponent(destination) : location.pathname) + '#' + job.slug;
   card.append(link);
   return card;
+}
+
+function matchingSeatCount(jobs, query) {
+  return jobs.reduce((total, job) =>
+    total + matchingOffers(job, query).reduce((sum, offer) => sum + seats(offer), 0), 0);
 }
 
 function listPositions() {
@@ -190,7 +198,7 @@ function listPositions() {
   renderChips(sectorBar, sectors, sector, value => { sector = value; },
     name => matching.filter(job => !name || job.sector === name).length);
   const offers = visible.reduce((sum, job) => sum + matchingOffers(job, query).length, 0);
-  count.textContent = visible.length + ' puestos · ' + offers + ' ofertas de empleadores';
+  count.textContent = visible.length + ' puestos · ' + offers + ' ofertas · ' + matchingSeatCount(visible, query) + ' plazas registradas';
   positions.replaceChildren();
   const locations = wageReferences[destination];
   if (locations) positions.append(make('p', 'Ciudades de referencia para orientación. El destino final depende de la oferta del empleador.'));
@@ -199,7 +207,7 @@ function listPositions() {
     if (!group.length) continue;
     const block = make('section', '', 'sector-group');
     const cards = make('div', '', 'cards');
-    block.append(make('h2', name + ' · ' + group.length + ' puestos'), cards);
+    block.append(make('h2', name + ' · ' + group.length + ' puestos · ' + matchingSeatCount(group, query) + ' plazas registradas'), cards);
     const profiles = [];
     for (const job of group) {
       const offers = matchingOffers(job, query);
