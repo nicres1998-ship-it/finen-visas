@@ -3,3 +3,5 @@
 .offer-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.offer-public h3{margin:.55rem 0 0}.offer-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.offer-grid dt{color:#edb9cc;font-size:.8rem;font-weight:750;text-transform:uppercase}.offer-grid dd{margin:2px 0;font-weight:700}.offer-public .offer-link{display:inline-block;background:#f6dbe4;color:#4e1730;border-radius:9px;padding:8px 13px;text-decoration:none;font-weight:750}.hero .pending-seats{margin-top:10px;font-size:.9rem}.directory{scroll-margin-top:14px}.hero h1 span{display:inline-block;white-space:nowrap}
 
 .offer-public{border-top:4px solid var(--sector-color,#815366)}.offer-public .category{background:color-mix(in srgb,var(--sector-color,#815366) 65%,#291421);color:#fff}.wage-label{font-weight:750}.offer-grid small{display:block;color:#f0c7d6}.offer-grid .price{overflow-wrap:anywhere}
+
+.offer-body .job-detail-grid{grid-template-columns:repeat(auto-fit,minmax(133px,1fr));gap:9px}.job-detail-grid dd{margin-top:3px}.offer-body .detail-note{margin-top:10px;color:#efc4d5;font-size:.9rem}.offer-body ul{margin:0;padding-left:21px}

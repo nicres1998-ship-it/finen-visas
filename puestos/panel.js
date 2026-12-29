@@ -8,7 +8,8 @@ const profile = document.querySelector('#profile');
 const count = document.querySelector('#count');
 const sectors = [...new Set(FINEN_CATALOG.map(job => job.sector))];
 const currentJob = () => FINEN_CATALOG.find(job => job.slug === location.hash.slice(1));
-let destination = '';
+const requestedDestination = new URLSearchParams(location.search).get('destino');
+let destination = ['Estados Unidos', 'Europa', 'Canadá'].includes(requestedDestination) ? requestedDestination : '';
 let sector = '';
 const abbreviations = {'Estados Unidos':'US', 'Europa':'EUR', 'Canadá':'CAN'};
 // General legal minima used as geographic references, separate from employer offers.
@@ -56,26 +57,40 @@ function section(title, items) {
 }
 
 
-function offerCard(offer) {
-  const card = make('details', '', 'offer');
-  const summary = make('summary');
-  summary.append(make('strong', offer.company), make('span', offer.title + ' · ' + offer.city), make('b', offer.pay + ' USD'));
-  card.append(summary);
+function detailBlock(job, offer) {
   const info = make('div', '', 'offer-body');
-  const facts = make('dl');
-  for (const [label, value] of Object.entries(offer.facts)) {
-    if (!value || value === 'Por confirmar') continue;
+  const facts = make('dl', '', 'job-detail-grid');
+  for (const label of ['Inicio', 'Fin', 'Horas semanales', 'Jornada indicada', 'Personas solicitadas']) {
+    const value = offer?.facts[label];
     const row = make('div');
-    row.append(make('dt', label), make('dd', value));
+    row.append(make('dt', label), make('dd', value && value !== 'Por confirmar' ? value : '—'));
     facts.append(row);
   }
   info.append(facts);
-  if (offer.duties && !offer.duties.startsWith('Consulta la ficha original')) info.append(make('h4', 'Funciones'), make('p', offer.duties));
-  if (requirementType(offer)) info.append(make('h4', 'Requisitos'), make('p', offer.requirements));
-  card.append(info);
-  return card;
+  if ([...facts.querySelectorAll('dd')].some(item => item.textContent === '—')) {
+    info.append(make('p', 'Consulta con FINEN las condiciones de ingreso, jornada y disponibilidad de la oferta.', 'detail-note'));
+  }
+  const duties = offer?.duties && !offer.duties.startsWith('Consulta la ficha original') ? [offer.duties] : job.activities;
+  const requirements = offer && requirementType(offer) ? [offer.requirements] : job.requirements;
+  for (const [title, items] of [['Funciones', duties], ['Requisitos', requirements]]) {
+    info.append(make('h4', title));
+    if (items.length === 1) info.append(make('p', items[0]));
+    else {
+      const list = make('ul');
+      for (const item of items) list.append(make('li', item));
+      info.append(list);
+    }
+  }
+  return info;
 }
 
+function offerCard(job, offer) {
+  const card = make('details', '', 'offer');
+  const summary = make('summary');
+  summary.append(make('strong', offer.company), make('span', offer.title + ' · ' + offer.city), make('b', offer.pay + ' USD'));
+  card.append(summary, detailBlock(job, offer));
+  return card;
+}
 
 function requirementType(offer) {
   const wording = offer.requirements || '';
@@ -125,7 +140,7 @@ function profileCard(job) {
     make('p', 'Salario mínimo general de referencia', 'wage-label'),
     referenceFacts(destination ? [destination] : Object.keys(wageReferences)));
   const link = make('a', 'Ver ficha completa', 'offer-link');
-  link.href = '#' + job.slug;
+  link.href = (destination ? '?destino=' + encodeURIComponent(destination) : location.pathname) + '#' + job.slug;
   card.append(link);
   return card;
 }
@@ -203,8 +218,10 @@ function showProfile(scroll = false) {
   offers.append(make('h3', 'Ofertas asociadas'));
   const requested = new URLSearchParams(location.search).get('oferta');
   const available = requested ? offersFor(job).filter(offer => offer.slug === requested) : offersFor(job);
-  if (!available.length) offers.hidden = true;
-  for (const offer of available) offers.append(offerCard(offer));
+  if (!available.length) {
+    offers.replaceChildren(make('h3', 'Datos del puesto'), detailBlock(job));
+  }
+  for (const offer of available) offers.append(offerCard(job, offer));
   if (available.length) offers.querySelector('details').open = true;
   const references = make('section', '', 'content');
   references.hidden = available.length > 0;
@@ -214,8 +231,7 @@ function showProfile(scroll = false) {
   const action = make('a', 'Consultar por WhatsApp con FINEN', 'contact profile-contact');
   action.href = 'https://wa.me/522711299509?text=' + encodeURIComponent('Hola, FINEN. Me interesa el puesto de ' + job.title + (requested && available.length ? ' con ' + available[0].company : '') + (destination ? ' en ' + destination : '') + '.');
   sharing.append(action);
-  profile.append(heading, offers, references, section('Actividades del puesto', job.activities),
-    section('Requisitos del puesto', job.requirements), section('Prestaciones y condiciones', job.benefits), sharing);
+  profile.append(heading, offers, references, section('Prestaciones y condiciones', job.benefits), sharing);
   if (scroll) profile.scrollIntoView({block:'start'});
 }
 
