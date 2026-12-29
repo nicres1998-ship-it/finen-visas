@@ -63,11 +63,11 @@ function detailBlock(job, offer) {
   for (const label of ['Inicio', 'Fin', 'Horas semanales', 'Jornada indicada', 'Personas solicitadas']) {
     const value = offer?.facts[label];
     const row = make('div');
-    row.append(make('dt', label), make('dd', value && value !== 'Por confirmar' ? value : '—'));
+    row.append(make('dt', label), make('dd', value && value !== 'Por confirmar' ? value : 'Por confirmar por el empleador'));
     facts.append(row);
   }
   info.append(facts);
-  if ([...facts.querySelectorAll('dd')].some(item => item.textContent === '—')) {
+  if ([...facts.querySelectorAll('dd')].some(item => item.textContent === 'Por confirmar por el empleador')) {
     info.append(make('p', 'Consulta con FINEN las condiciones de ingreso, jornada y disponibilidad de la oferta.', 'detail-note'));
   }
   const duties = offer?.duties && !offer.duties.startsWith('Consulta la ficha original') ? [offer.duties] : job.activities;
