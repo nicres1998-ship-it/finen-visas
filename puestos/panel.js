@@ -11,10 +11,31 @@ const currentJob = () => FINEN_CATALOG.find(job => job.slug === location.hash.sl
 let destination = '';
 let sector = '';
 const abbreviations = {'Estados Unidos':'US', 'Europa':'EUR', 'Canadá':'CAN'};
-const orientationLocations = {
-  'Canadá': ['Toronto, Ontario','Calgary, Alberta','Winnipeg, Manitoba'],
-  'Europa': ['Madrid, España','Valencia, España','Lisboa, Portugal']
+// General legal minima used as geographic references, separate from employer offers.
+const wageReferences = {
+  'Estados Unidos': [['Columbus, Ohio','11.40 USD / hora','Desde el 1 ene 2027 · tarifa general sin propinas']],
+  'Canadá': [
+    ['Toronto, Ontario','17.95 CAD / hora','Desde el 1 oct 2026'],
+    ['Calgary, Alberta','15.00 CAD / hora','Tarifa general'],
+    ['Winnipeg, Manitoba','16.40 CAD / hora','Desde el 1 oct 2026']
+  ],
+  'Europa': [
+    ['Madrid y Valencia, España','1,221 EUR / mes','SMI de 2026'],
+    ['Lisboa, Portugal','920 EUR / mes','Salario mínimo general de 2026']
+  ]
 };
+
+function referenceFacts(destinations) {
+  const facts = make('dl', '', 'offer-grid');
+  for (const country of destinations) {
+    for (const [place, pay, period] of wageReferences[country]) {
+      const item = make('div');
+      item.append(make('dt', place), make('dd', pay, 'price'), make('small', period));
+      facts.append(item);
+    }
+  }
+  return facts;
+}
 const offerDestination = offer => offer.destination || 'Estados Unidos';
 const seats = offer => Number(offer.facts['Personas solicitadas']) || 0;
 
@@ -95,14 +116,15 @@ function matchingOffers(job, query) {
 }
 
 function profileCard(job) {
-  const card = make('article', '', 'position');
+  const card = make('article', '', 'position offer-public');
+  card.style.setProperty('--sector-color', job.color);
   const label = destination ? abbreviations[destination] : 'US · EUR · CAN';
-  card.append(make('span', label + ' · Perfil profesional', 'category'),
-    make('h3', job.title), make('p', job.desc));
-  if (orientationLocations[destination]) {
-    card.append(make('p', 'Ciudades de referencia: ' + orientationLocations[destination].join(' · ')));
-  }
-  const link = make('a', 'Ver perfil y consultar con FINEN', 'offer-link');
+  const head = make('div', '', 'offer-top');
+  head.append(make('span', job.sector, 'category'), make('strong', label, 'price'));
+  card.append(head, make('h3', job.title), make('p', job.desc),
+    make('p', 'Salario mínimo general de referencia', 'wage-label'),
+    referenceFacts(destination ? [destination] : Object.keys(wageReferences)));
+  const link = make('a', 'Ver ficha completa', 'offer-link');
   link.href = '#' + job.slug;
   card.append(link);
   return card;
@@ -119,7 +141,7 @@ function listPositions() {
   const offers = visible.reduce((sum, job) => sum + matchingOffers(job, query).length, 0);
   count.textContent = visible.length + ' puestos · ' + offers + ' ofertas de empleadores';
   positions.replaceChildren();
-  const locations = orientationLocations[destination];
+  const locations = wageReferences[destination];
   if (locations) positions.append(make('p', 'Ciudades de referencia para orientación. El destino final depende de la oferta del empleador.'));
   for (const name of sectors) {
     const group = visible.filter(job => job.sector === name);
@@ -141,6 +163,7 @@ function listPositions() {
 
 function publicOffer(job, offer) {
   const card = make('article', '', 'position offer-public');
+  card.style.setProperty('--sector-color', job.color);
   const head = make('div', '', 'offer-top');
   head.append(make('span', job.sector, 'category'), make('strong', offer.pay.replace('/h','') + ' USD / hora', 'price'));
   card.append(head, make('h3', offer.title), make('p', offer.company + ' · ' + offer.city + ' · ' + abbreviations[offerDestination(offer)]));
@@ -175,7 +198,7 @@ function showProfile(scroll = false) {
   const close = make('a', 'Cerrar ficha', 'close-profile');
   close.href = location.pathname;
   heading.append(close, make('p', job.sector, 'category'), make('h2', job.title), make('p', job.desc),
-    make('p', destination ? (orientationLocations[destination] || [destination]).join(' · ') : 'Estados Unidos · Europa · Canadá', 'countries'));
+    make('p', destination ? destination : 'Estados Unidos · Europa · Canadá', 'countries'));
   const offers = make('section', '', 'content');
   offers.append(make('h3', 'Ofertas asociadas'));
   const requested = new URLSearchParams(location.search).get('oferta');
@@ -183,12 +206,15 @@ function showProfile(scroll = false) {
   if (!available.length) offers.hidden = true;
   for (const offer of available) offers.append(offerCard(offer));
   if (available.length) offers.querySelector('details').open = true;
+  const references = make('section', '', 'content');
+  references.hidden = available.length > 0;
+  if (!references.hidden) references.append(make('h3', 'Salario mínimo general de referencia'), referenceFacts(destination ? [destination] : Object.keys(wageReferences)));
   const sharing = make('section', '', 'content');
   sharing.innerHTML = finenJobShare(job);
   const action = make('a', 'Consultar por WhatsApp con FINEN', 'contact profile-contact');
   action.href = 'https://wa.me/522711299509?text=' + encodeURIComponent('Hola, FINEN. Me interesa el puesto de ' + job.title + (requested && available.length ? ' con ' + available[0].company : '') + (destination ? ' en ' + destination : '') + '.');
   sharing.append(action);
-  profile.append(heading, offers, section('Actividades del puesto', job.activities),
+  profile.append(heading, offers, references, section('Actividades del puesto', job.activities),
     section('Requisitos del puesto', job.requirements), section('Prestaciones y condiciones', job.benefits), sharing);
   if (scroll) profile.scrollIntoView({block:'start'});
 }
